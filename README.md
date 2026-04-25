@@ -1,6 +1,6 @@
 # Private-Video-Cutter
 
-<img src="./img/img_logo.png"　width="50%">
+<img src="./img/img_logo.png" width="50%">
 
 **ブラウザ完結型・録画 & トリミング & 圧縮ツール**
 
@@ -26,8 +26,8 @@ Private-Video-Cutterは、カメラ録画からトリミング、ファイルサ
  3. **変換・保存**: 必要に応じて画質と音声を選択し、MP4ファイルとして書き出します。
  4. **画面遷移図**: 以下に画面遷移図を示します。
 
- <img src="./img/Praivate-video-cutter.001.png"　width="50%">
- <img src="./img/Praivate-video-cutter.002.png"　width="50%"> 
+ <img src="./img/Praivate-video-cutter.001.png" width="50%">
+ <img src="./img/Praivate-video-cutter.002.png" width="50%"> 
 
 ## 📝 開発背景
 手話技能検定の学習に利用できる模擬問題動画作成を、ひとつのアプリで完結させることを目的としました。
