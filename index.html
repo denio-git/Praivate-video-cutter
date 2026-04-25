@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Private-Video-Cutter Pro</title>
+    <link rel="stylesheet" href="https://unpkg.com/ress/dist/ress.min.css">
+    <style>
+        :root {
+            --bg-color: #f0f0f0;
+            --card-bg: #1e1e1e;
+            --primary: #007aff;
+            --danger: #ff3b30;
+            --success: #00AA00;
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --bt-color: #555555;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #CCCCCC;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        video {
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 12px;
+            cursor: pointer;
+            background: var(--bt-color);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:disabled { background: #333; color: #777; cursor: not-allowed; }
+
+        #startBtn.recording { background: var(--danger); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        .slider-container {
+            position: relative;
+            background: #444444;
+            width: 100%;
+            height: 10px;
+            margin: 10px 0;
+        }
+
+        input[type="range"] {
+            position: absolute;
+            width: 100%;
+            pointer-events: none;
+            appearance: none;
+            background: none;
+            /*top: 0;*/
+            margin-top: -5px; 
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            height: 24px; width: 24px; border-radius: 50%;
+            background: #fff; border: 3px solid var(--success);
+            pointer-events: auto; appearance: none; cursor: pointer;
+        }
+
+        input[type="number"] {
+            background: #333; color: #0f0; border: none;
+            padding: 4px; width: 60px; border-radius: 4px;
+        }
+
+        input[type="radio"] {
+          accent-color: #00AA00;
+         }
+
+        #log {
+            background: #000; color: #0f0; padding: 10px;
+            font-family: monospace; font-size: 11px;
+            height: 80px; overflow-y: auto; border-radius: 4px; margin-top: 10px;
+        }
+
+        .hidden { display: none !important; }
+        .info-text { font-size: 0.85rem; color: var(--text-dim); text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Private-Video-Cutter</h1>
+
+    <video id="videoPlayer" autoplay playsinline controls muted></video>
+
+    <div id="record_area" class="controls">
+        <button id="startBtn">録画開始</button>
+        <div id= "audioChoice" style="margin-top: 5px;">
+           <label>音声: <input type="checkbox" id= "audioCheck" checked></label>
+        </div>
+        <button id="stopBtn" disabled>録画停止</button>
+        <button id="cameraToggleBtn">カメラ停止</button>
+    </div>
+
+    <div id="downloadArea" class="hidden">
+        <div class="controls">
+            <a id="dlLink" style="color: #0f0; text-decoration: underline;">録画ファイルを保存</a>
+            <button id="toTrimBtn" style="background: var(--primary);">トリミングへ進む</button>
+        </div>
+    </div>
+
+    <div id="trim_area" class="hidden">
+        <div class="controls">
+            <label>開始: <input type="number" id="startTime" value="0" step="0.1"></label>
+            <button id="playRangeBtn">区間再生</button>
+            <label>終了: <input type="number" id="endTime" value="5" step="0.1"></label>
+        </div>
+
+        <div class="slider-container">
+            <input type="range" id="startRange" value="0" step="0.1">
+            <input type="range" id="endRange" value="100" step="0.1">
+        </div>
+
+        <p class="info-text">
+            範囲: <span id="startVal">0</span>s 〜 <span id="endVal">0</span>s 
+            (計 <span id="durationVal">0</span>s)
+        </p>
+
+        <div class="controls">
+            <span>画質:</span>
+            <label><input type="radio" name="imageQuality" value="18"> 高</label>
+            <label><input type="radio" name="imageQuality" value="22" checked> 普</label>
+            <label><input type="radio" name="imageQuality" value="30"> 低</label>
+        </div>
+
+        <div class="controls">
+            <button id="backToCamBtn">撮影に戻る</button>
+            <button id="trimExecuteBtn" style="background: var(--success);">変換・保存</button>
+        </div>
+        
+        <a id="finalDownloadLink" class="hidden" style="display: block; text-align: center; color: #0f0; margin-top: 10px;">
+            変換済み動画をダウンロード
+        </a>
+    </div>
+
+    <p id="status" class="info-text" style="margin-top: 10px;">カメラを起動中...</p>
+    <div id="log"></div>
+</div>
+
+<script src="coi-serviceworker.js"></script>
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+
+<script>
+/**
+ * 構成管理: Private-Video-Cutter
+ */
+const { createFFmpeg, fetchFile } = FFmpeg;
+const ffmpeg = createFFmpeg({ log: false }); // ログは自前で制御
+
+const el = {
+    player: document.getElementById('videoPlayer'),
+    startBtn: document.getElementById('startBtn'),
+    stopBtn: document.getElementById('stopBtn'),
+    camToggle: document.getElementById('cameraToggleBtn'),
+    dlArea: document.getElementById('downloadArea'),
+    trimArea: document.getElementById('trim_area'),
+    recordArea: document.getElementById('record_area'),
+    status: document.getElementById('status'),
+    log: document.getElementById('log'),
+    audioChoice: document.getElementById('audioChoice'),
+    
+    startInput: document.getElementById('startTime'),
+    endInput: document.getElementById('endTime'),
+    startRange: document.getElementById('startRange'),
+    endRange: document.getElementById('endRange'),
+    startVal: document.getElementById('startVal'),
+    endVal: document.getElementById('endVal'),
+    durationVal: document.getElementById('durationVal'),
+    
+    trimExecuteBtn: document.getElementById('trimExecuteBtn'),
+    finalDownloadLink: document.getElementById('finalDownloadLink')
+};
+let stream, recorder, chunks = [];
+let videoBlob = null;
+let videoUrl = null;
+let checkInterval;
+
+// FFmpeg ロード
+(async () => {
+    try {
+        await ffmpeg.load();
+        addLog("FFmpeg ロード完了");
+        el.status.innerText = "準備完了";
+    } catch (e) {
+        addLog("FFmpeg ロード失敗: " + e.message);
+    }
+})();
+
+/**
+ * カメラ初期化
+ */
+async function initCamera() {
+    try {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 1280 } },
+            audio: true
+        });
+        el.player.srcObject = stream;
+        el.player.muted = true;
+        el.status.innerText = "カメラ準備完了";
+    } catch (e) {
+        alert("カメラの起動に失敗しました。設定を確認してください。");
+    }
+}
+
+initCamera();
+
+/**
+ * 録画処理
+ */
+let file_name = "";
+el.startBtn.onclick = () => {
+    chunks = [];
+    const mimeType = ['video/mp4','video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    recorder = new MediaRecorder(stream, { mimeType });
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+        videoBlob = new Blob(chunks, { type: recorder.mimeType });
+        if (videoUrl) URL.revokeObjectURL(videoUrl);
+        videoUrl = URL.createObjectURL(videoBlob);
+        
+        file_name = prompt("ファイル名を入力してください", "video") || "video";
+        const ext = recorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+        //const ext = 'mp4';
+        const dlLink = document.getElementById('dlLink');
+        dlLink.href = videoUrl;
+        dlLink.download = `${file_name}.${ext}`;
+        dlLink.innerText = `元動画 (${file_name}.${ext}) を保存`;
+        
+        el.dlArea.classList.remove('hidden');
+        el.status.innerText = "録画完了。保存またはトリミングへ。";
+    };
+
+    recorder.start();
+    el.startBtn.disabled = true;
+    el.stopBtn.disabled = false;
+    el.startBtn.classList.add('recording');
+    el.startBtn.innerText = "録画中...";
+};
+
+el.stopBtn.onclick = () => {
+    recorder.stop();
+    el.startBtn.disabled = false;
+    el.stopBtn.disabled = true;
+    el.startBtn.classList.remove('recording');
+    el.startBtn.innerText = "録画開始";
+};
+
+/**
+ * モード切替
+ */
+document.getElementById('toTrimBtn').onclick = () => {
+    el.recordArea.classList.add('hidden');
+    el.dlArea.classList.add('hidden');
+    el.trimArea.classList.remove('hidden');
+    
+    // カメラ停止してプレイヤーを動画再生モードへ
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    el.player.srcObject = null;
+    el.player.src = videoUrl;
+    el.player.muted = false;
+};
+
+document.getElementById('backToCamBtn').onclick = () => {
+    el.trimArea.classList.add('hidden');
+    el.recordArea.classList.remove('hidden');
+    el.finalDownloadLink.classList.add('hidden');
+    initCamera();
+};
+
+/**
+ * トリミングUI同期
+ */
+function syncUI(source) {
+    let start = parseFloat(el.startInput.value);
+    let end = parseFloat(el.endInput.value);
+    
+    if (source === 'startRange') start = parseFloat(el.startRange.value);
+    if (source === 'endRange') end = parseFloat(el.endRange.value);
+
+    if (start > end) {
+        if (source.includes('start')) end = start; else start = end;
+    }
+
+    el.startInput.value = el.startRange.value = start.toFixed(1);
+    el.endInput.value = el.endRange.value = end.toFixed(1);
+    el.startVal.innerText = start.toFixed(1);
+    el.endVal.innerText = end.toFixed(1);
+    el.durationVal.innerText = (end - start).toFixed(1);
+
+    if (source.includes('Range')) el.player.currentTime = source.includes('start') ? start : end;
+}   
+
+['startRange', 'endRange'].forEach(id => {
+    el[id].oninput = () => syncUI(id);
+});
+['startTime', 'endTime'].forEach(id => {
+    document.getElementById(id).onchange = () => syncUI(id);
+});
+
+
+el.player.onloadedmetadata = () => {
+    if (!el.player.duration || el.player.duration === Infinity) return;
+    const d = el.player.duration;
+    // 1. まず「器」のサイズを動画の長さに合わせる (重要)
+    el.startRange.max = d;
+    el.endRange.max = d;
+    el.startInput.max = d;
+    el.endInput.max = d;
+
+    // 2. その後に「値」をセットする
+    el.startRange.value = 0;
+    el.endRange.value = d;
+    el.startInput.value = 0;
+    el.endInput.value = d.toFixed(1);
+
+    el.startRange.max = el.endRange.max = d;
+    el.startInput.max = el.endInput.max = d;
+    el.endRange.value = el.endInput.value = d;
+    syncUI('init');
+};
+
+/**
+ * 区間再生
+ */
+document.getElementById('playRangeBtn').onclick = () => {
+    const start = parseFloat(el.startInput.value);
+    const end = parseFloat(el.endInput.value);
+    el.player.currentTime = start;
+    el.player.play();
+    
+    clearInterval(checkInterval);
+    checkInterval = setInterval(() => {
+        if (el.player.currentTime >= end) {
+            el.player.currentTime = start;
+        }
+        if (el.player.paused) clearInterval(checkInterval);
+    }, 100);
+};
+
+/**
+ * FFmpeg 実行
+ */
+el.trimExecuteBtn.onclick = async () => {
+    const start = el.startInput.value;
+    const dur = (parseFloat(el.endInput.value) - parseFloat(start)).toFixed(1);
+    const quality = document.querySelector('input[name="imageQuality"]:checked').value;
+
+    el.trimExecuteBtn.disabled = true;
+    el.status.innerText = "変換中... (スマホの場合は時間がかかることがあります)";
+    addLog(`開始: ${start}s, 長さ: ${dur}s, CRF: ${quality}`);
+
+    try {
+        const fileName = 'input_tmp';
+        ffmpeg.FS('writeFile', fileName, await fetchFile(videoBlob));
+        const isAudioEnabled = document.getElementById('audioCheck').checked;
+        const args = [
+            '-ss', start,
+            '-t', dur,
+            '-i', 'input_tmp',
+            '-c:v', 'libx264',
+            '-crf', quality, // 28以上にするとかなり軽くなります
+            '-preset', 'ultrafast',
+            '-vf', 'scale=-2:480', // ★縦横比を維持して高さを480pxにリサイズ（容量削減に効果大）
+        ];
+        if(isAudioEnabled) {
+          args.push('-c:a', 'aac', '-b:a', '64k'); // 音声あり（低ビットレート）
+        }else {
+          args.push('-an'); // ★音声なし（さらに軽量化）
+        }
+        args.push('-movflags', 'faststart', 'output.mp4');
+        await ffmpeg.run(...args);
+
+        const data = ffmpeg.FS('readFile', 'output.mp4');
+        const outUrl = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+
+        el.finalDownloadLink.href = outUrl;
+        el.finalDownloadLink.download = `trimmed_${Date.now()}.mp4`;
+        el.finalDownloadLink.download = `${file_name}.mp4`
+        el.finalDownloadLink.classList.remove('hidden');
+        el.finalDownloadLink.innerText = "🎬 変換済み動画を保存する";
+        
+        el.status.innerText = "変換完了！";
+        addLog("出力完了: output.mp4");
+
+        // 仮想ファイル削除（メモリ節約）
+        ffmpeg.FS('unlink', fileName);
+        ffmpeg.FS('unlink', 'output.mp4');
+
+    } catch (e) {
+        addLog("エラー: " + e.message);
+        el.status.innerText = "エラーが発生しました";
+    } finally {
+        el.trimExecuteBtn.disabled = false;
+    }
+};
+
+function addLog(msg) {
+    const div = document.createElement('div');
+    div.innerText = `> ${msg}`;
+    el.log.appendChild(div);
+    el.log.scrollTop = el.log.scrollHeight;
+}
+
+// カメラ切替
+el.camToggle.onclick = () => {
+    if (stream) {
+        audioChoice.style.display = 'block';
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        el.camToggle.innerText = "カメラ起動";
+        el.status.innerText = "カメラ停止中";
+        el.startBtn.disabled = true;
+    } else {
+        initCamera();
+        el.startBtn.disabled = false;
+        el.status.innerText = "カメラ起動中";
+        el.camToggle.innerText = "カメラ停止";
+    }
+};
+
+</script>
+</body>
+</html>
